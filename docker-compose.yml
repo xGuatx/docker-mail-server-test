@@ -1,0 +1,180 @@
+version: '3.8'
+
+# ============================================================
+# Test Mail Service - Architecture Simple
+# ============================================================
+# Service mail de test basé sur GuatX Mail Service
+# ============================================================
+
+services:
+  # ========================================
+  # Mailserver - Postfix + Dovecot
+  # ========================================
+  mailserver:
+    image: docker.io/mailserver/docker-mailserver:latest
+    container_name: mailserver-test
+    hostname: ${MAIL_HOSTNAME:-mail.example.com}
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      - ENABLE_SPAMASSASSIN=1
+      - ENABLE_CLAMAV=1
+      - ENABLE_FAIL2BAN=1
+      - ENABLE_POSTGREY=1
+      - ENABLE_OPENDKIM=1
+      - ENABLE_OPENDMARC=1
+      - SSL_TYPE=manual
+      - SSL_CERT_PATH=/etc/ssl/mail/fullchain.pem
+      - SSL_KEY_PATH=/etc/ssl/mail/privkey.pem
+      - OVERRIDE_HOSTNAME=${MAIL_HOSTNAME:-mail.example.com}
+      - PERMIT_DOCKER=none
+      - ONE_DIR=1
+      - DMS_DEBUG=0
+      - POSTMASTER_ADDRESS=${POSTMASTER_ADDRESS:-admin@example.com}
+    volumes:
+      - maildata:/var/mail
+      - mailstate:/var/mail-state
+      - maillogs:/var/log/mail
+      - ./config:/tmp/docker-mailserver
+      - ./certs:/etc/ssl/mail:ro
+      - ./backups:/backups
+    ports:
+      - "${SMTP_PORT:-25}:25"       # SMTP (réception)
+      - "${SUBMISSION_PORT:-587}:587"  # Submission (STARTTLS)
+      - "${SMTPS_PORT:-465}:465"    # SMTPS (SSL)
+      - "${IMAPS_PORT:-993}:993"    # IMAPS (SSL)
+    cap_add:
+      - NET_ADMIN
+      - SYS_PTRACE
+    networks:
+      - mail_network
+    # DNS publics
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
+    healthcheck:
+      test: ["CMD", "ss", "-lntp", "|", "grep", "-E", "':25|:587|:993'"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ========================================
+  # Webmail Roundcube (optionnel)
+  # ========================================
+  roundcube:
+    image: roundcube/roundcubemail:latest
+    container_name: test-roundcube
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+    depends_on:
+      - mailserver
+    environment:
+      - ROUNDCUBEMAIL_DEFAULT_HOST=ssl://mailserver
+      - ROUNDCUBEMAIL_DEFAULT_PORT=993
+      - ROUNDCUBEMAIL_SMTP_SERVER=tls://mailserver
+      - ROUNDCUBEMAIL_SMTP_PORT=587
+      - ROUNDCUBEMAIL_UPLOAD_MAX_FILESIZE=10M
+    ports:
+      - "${WEBMAIL_PORT:-8080}:80"
+    volumes:
+      - roundcube_data:/var/www/html
+    networks:
+      - mail_network
+    profiles:
+      - webmail
+
+  # ========================================
+  # Mailserver Exporter - Métriques mail
+  # ========================================
+  mail_exporter:
+    image: ghcr.io/kumina/postfix_exporter:latest
+    container_name: test-mail-exporter
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+    command:
+      - '--postfix.logfile_path=/var/log/mail/mail.log'
+    volumes:
+      - maillogs:/var/log/mail:ro
+    ports:
+      - "9154:9154"
+    networks:
+      - mail_network
+    depends_on:
+      - mailserver
+    profiles:
+      - monitoring
+
+  # ========================================
+  # Node Exporter - Métriques système Mail
+  # ========================================
+  node_exporter:
+    image: prom/node-exporter:latest
+    container_name: test-mail-node-exporter
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+    command:
+      - '--path.rootfs=/host'
+    volumes:
+      - /:/host:ro,rslave
+    ports:
+      - "9100:9100"
+    networks:
+      - mail_network
+    profiles:
+      - monitoring
+
+  # ========================================
+  # Promtail - Log Shipper vers Prometheus
+  # ========================================
+  promtail:
+    image: grafana/promtail:latest
+    container_name: test-mail-promtail
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+    volumes:
+      - maillogs:/var/log/mail:ro
+      - ./config/promtail-config.yml:/etc/promtail/config.yml:ro
+      - promtail_positions:/tmp/positions
+    command: -config.file=/etc/promtail/config.yml
+    networks:
+      - mail_network
+    environment:
+      - MONITORING_URL=${MONITORING_PROMETHEUS_URL:-http://monitoring.test.local:9090}
+    profiles:
+      - monitoring
+
+networks:
+  mail_network:
+    driver: bridge
+
+volumes:
+  maildata:
+    name: test-mail-data
+  mailstate:
+    name: test-mail-state
+  maillogs:
+    name: test-mail-logs
+  roundcube_data:
+    name: test-roundcube-data
+  promtail_positions:
+    name: test-mail-promtail-positions

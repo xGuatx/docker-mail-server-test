@@ -1,0 +1,4 @@
+# Test Mail - Comptes
+test@test.com|{PLAIN}test
+admin@test.com|{PLAIN}admin
+noreply@test.com|{PLAIN}noreply

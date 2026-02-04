@@ -1,0 +1,5 @@
+# Test Mail - Alias
+postmaster@test.com admin@test.com
+webmaster@test.com admin@test.com
+abuse@test.com admin@test.com
+security@test.com admin@test.com

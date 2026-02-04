@@ -1,0 +1,65 @@
+# Backups
+# Build
+# Certificates
+# Certificats
+# Configuration sensible
+# Credentials et secrets
+# Docker
+# Données du serveur de mail
+# Fichiers temporaires
+# IDE
+# Logs
+# Node
+# OS
+# Python
+# Temporary
+
+*$py.class
+*.backup.*
+*.crt
+*.key
+*.log
+*.pem
+*.py[cod]
+*.so
+*.swo
+*.swp
+*.temp
+*.tmp
+*~
+.DS_Store
+.Python
+.cache-*
+.cache/
+.credentials.json
+.dockerignore
+.env
+.env.*.local
+.env.local
+.idea/
+.passwords.txt
+.secrets.ini
+.pnpm-debug.log*
+.venv
+.vscode/
+ENV/
+Thumbs.db
+__pycache__/
+auth.json
+build/
+data/
+dist/
+env/
+id_ed25519
+id_rsa
+logs/
+node_modules/
+npm-debug.log*
+out/
+target/
+venv/
+yarn-debug.log*
+yarn-error.log*
+# Claude Code
+.claude/
+.claude.json
