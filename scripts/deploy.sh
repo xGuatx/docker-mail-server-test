@@ -40,7 +40,7 @@ echo -e "${BLUE}Vérification...${NC}"
 sleep 10
 
 echo -n "Ports mail... "
-if docker exec test-mailserver ss -tlnp | grep -qE ':(25|587|993) '; then
+if docker exec mailserver-test ss -tlnp | grep -qE ':(25|587|993) '; then
     echo -e "${GREEN}✓${NC}"
 else
     echo "⚠ En cours..."

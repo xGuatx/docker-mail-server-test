@@ -48,9 +48,10 @@ chmod 644 "$CERT_DIR"/fullchain.pem "$CERT_DIR"/cert.pem "$CERT_DIR"/chain.pem
 chmod 600 "$CERT_DIR"/privkey.pem
 
 # Redémarrer le serveur mail
-if docker ps | grep -q test-mailserver; then
+if docker ps | grep -q mailserver-test; then
     echo -e "${CYAN}Redémarrage du serveur mail...${NC}"
-    docker restart test-mailserver
+    # Un simple restart ne recopie pas les certificats : recréer le conteneur
+    docker compose up -d --force-recreate mailserver
 fi
 
 echo ""

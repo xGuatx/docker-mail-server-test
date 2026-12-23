@@ -122,13 +122,13 @@ test_imap() {
 
 # Afficher les logs
 show_logs() {
-    docker-compose logs -f mailserver
+    docker compose logs -f mailserver
 }
 
 # Démarrer le serveur
 start() {
     info "Démarrage du serveur de mail..."
-    docker-compose up -d
+    docker compose up -d
 
     if [ $? -eq 0 ]; then
         info "Serveur démarré avec succès"
@@ -143,7 +143,7 @@ start() {
 # Arrêter le serveur
 stop() {
     info "Arrêt du serveur de mail..."
-    docker-compose down
+    docker compose down
     info "Serveur arrêté"
 }
 
@@ -155,7 +155,7 @@ restart() {
 
 # Afficher le statut
 status() {
-    docker-compose ps
+    docker compose ps
 }
 
 # Afficher l'aide

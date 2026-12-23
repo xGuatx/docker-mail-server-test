@@ -10,7 +10,9 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo ""
 
 CONTAINER_NAME="mailserver-test"
-DOMAIN="test.com"
+SERVICE_DIR="$(dirname "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)")"
+DOMAIN="$(grep -s '^MAIL_DOMAIN=' "$SERVICE_DIR/.env" | cut -d= -f2 || true)"
+DOMAIN="${DOMAIN:-test.com}"
 
 # Vérifier que le conteneur tourne
 if ! docker ps | grep -q "$CONTAINER_NAME"; then
@@ -24,6 +26,8 @@ if ! docker exec "$CONTAINER_NAME" test -f /tmp/docker-mailserver/opendkim/keys/
     echo "Clé DKIM absente — génération en cours..."
     docker exec "$CONTAINER_NAME" setup config dkim
     echo "Clé DKIM générée avec succès"
+    # Un simple restart ne recharge pas la configuration OpenDKIM : recréer le conteneur
+    (cd "$SERVICE_DIR" && docker compose up -d --force-recreate mailserver)
     sleep 5
 fi
 

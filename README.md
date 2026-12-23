@@ -92,6 +92,8 @@ Access: http://localhost:8080
 - Password: see .passwords.txt
 - Server: mail.example.com
 
+**Note**: Roundcube verifies the certificate: it must be valid for `MAIL_HOSTNAME` and issued by a public authority (login fails with a self-signed certificate).
+
 ## Monitoring (Optional)
 
 ```bash
@@ -138,7 +140,7 @@ QUIT
 docker compose logs -f mailserver
 
 # Logs in volume
-docker exec test-mailserver tail -f /var/log/mail/mail.log
+docker exec mailserver-test tail -f /var/log/mail/mail.log
 ```
 
 ## Maintenance
@@ -197,14 +199,17 @@ telnet localhost 587
    - `certs/fullchain.pem`: Complete certificate (cert + chain)
    - `certs/privkey.pem`: Private key
 
-2. SSL options (in `.env`):
-   - `SSL_TYPE=manual`: Uses your certificates from the `certs/` folder
-   - `SSL_TYPE=letsencrypt`: Automatically generates with Let's Encrypt
-   - `SSL_TYPE=self-signed`: Generates a self-signed certificate (testing only)
+2. For a local test without a real certificate, create a self-signed one:
+   ```bash
+   mkdir -p certs
+   openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=mail.example.com" \
+     -keyout certs/privkey.pem -out certs/fullchain.pem
+   ```
+   If `certs/` is empty, `deploy.sh` runs `generate-ssl.sh` (Let's Encrypt through Cloudflare DNS, set the domain in the script).
 
 3. Restart after certificate change:
    ```bash
-   docker compose restart mailserver
+   docker compose up -d --force-recreate mailserver
    ```
 
 **IMPORTANT:**
@@ -228,7 +233,7 @@ telnet localhost 587
 ### Optional profiles
 
 - `webmail`: Roundcube webmail
-- `monitoring`: Prometheus exporters + Promtail
+- `monitoring`: Prometheus exporters + Promtail (set `MONITORING_LOKI_URL` in `.env`)
 
 ## Important
 

@@ -19,17 +19,17 @@ mkdir -p "$BACKUP_DIR"
 
 # Backup mailboxes
 echo "━━━ Backup Mailboxes ━━━"
-docker exec test-mailserver tar czf /tmp/mail-backup.tar.gz \
+docker exec mailserver-test tar czf /tmp/mail-backup.tar.gz \
     /var/mail 2>/dev/null || true
-docker cp test-mailserver:/tmp/mail-backup.tar.gz \
+docker cp mailserver-test:/tmp/mail-backup.tar.gz \
     "$BACKUP_DIR/mailboxes_${TIMESTAMP}.tar.gz"
 echo "✓ Mailboxes: $BACKUP_DIR/mailboxes_${TIMESTAMP}.tar.gz"
 
 # Backup DKIM keys
 echo "━━━ Backup DKIM Keys ━━━"
-docker exec test-mailserver tar czf /tmp/dkim-backup.tar.gz \
+docker exec mailserver-test tar czf /tmp/dkim-backup.tar.gz \
     /tmp/docker-mailserver/opendkim 2>/dev/null || true
-docker cp test-mailserver:/tmp/dkim-backup.tar.gz \
+docker cp mailserver-test:/tmp/dkim-backup.tar.gz \
     "$BACKUP_DIR/dkim_${TIMESTAMP}.tar.gz"
 echo "✓ DKIM: $BACKUP_DIR/dkim_${TIMESTAMP}.tar.gz"
 
@@ -58,20 +58,12 @@ echo "✓ Config: $BACKUP_DIR/mail_config_${TIMESTAMP}.tar.gz"
 
 # Backup complet
 echo "━━━ Archive Complète ━━━"
-tar czf "$BACKUP_DIR/mail_complete_${TIMESTAMP}.tar.gz" \
-    -C "$BACKUP_DIR" \
-    "mailboxes_${TIMESTAMP}.tar.gz" \
-    "dkim_${TIMESTAMP}.tar.gz" \
-    "mail_config_${TIMESTAMP}.tar.gz" \
-    2>/dev/null || true
-
+PARTS=("mailboxes_${TIMESTAMP}.tar.gz" "dkim_${TIMESTAMP}.tar.gz" "mail_config_${TIMESTAMP}.tar.gz")
 # Ajouter roundcube si existe
 if [ -f "$BACKUP_DIR/roundcube_${TIMESTAMP}.tar.gz" ]; then
-    tar rzf "$BACKUP_DIR/mail_complete_${TIMESTAMP}.tar.gz" \
-        -C "$BACKUP_DIR" \
-        "roundcube_${TIMESTAMP}.tar.gz" \
-        2>/dev/null || true
+    PARTS+=("roundcube_${TIMESTAMP}.tar.gz")
 fi
+tar czf "$BACKUP_DIR/mail_complete_${TIMESTAMP}.tar.gz" -C "$BACKUP_DIR" "${PARTS[@]}"
 
 echo "✓ Complet: $BACKUP_DIR/mail_complete_${TIMESTAMP}.tar.gz"
 

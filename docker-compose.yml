@@ -51,13 +51,15 @@ services:
       - NET_ADMIN
       - SYS_PTRACE
     networks:
-      - mail_network
+      mail_network:
+        aliases:
+          - ${MAIL_HOSTNAME:-mail.example.com}  # le nom doit correspondre au certificat (Roundcube)
     # DNS publics
     dns:
       - 1.1.1.1
       - 8.8.8.8
     healthcheck:
-      test: ["CMD", "ss", "-lntp", "|", "grep", "-E", "':25|:587|:993'"]
+      test: ["CMD-SHELL", "ss -lnt | grep -q ':25 ' && ss -lnt | grep -q ':587 ' && ss -lnt | grep -q ':993 '"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -77,9 +79,9 @@ services:
     depends_on:
       - mailserver
     environment:
-      - ROUNDCUBEMAIL_DEFAULT_HOST=ssl://mailserver
+      - ROUNDCUBEMAIL_DEFAULT_HOST=ssl://${MAIL_HOSTNAME:-mail.example.com}
       - ROUNDCUBEMAIL_DEFAULT_PORT=993
-      - ROUNDCUBEMAIL_SMTP_SERVER=tls://mailserver
+      - ROUNDCUBEMAIL_SMTP_SERVER=tls://${MAIL_HOSTNAME:-mail.example.com}
       - ROUNDCUBEMAIL_SMTP_PORT=587
       - ROUNDCUBEMAIL_UPLOAD_MAX_FILESIZE=10M
     ports:
@@ -95,7 +97,7 @@ services:
   # Mailserver Exporter - Métriques mail
   # ========================================
   mail_exporter:
-    image: ghcr.io/kumina/postfix_exporter:latest
+    image: ghcr.io/hsn723/postfix_exporter:latest
     container_name: test-mail-exporter
     restart: unless-stopped
     logging:
@@ -140,7 +142,7 @@ services:
       - monitoring
 
   # ========================================
-  # Promtail - Log Shipper vers Prometheus
+  # Promtail - Log Shipper vers Loki
   # ========================================
   promtail:
     image: grafana/promtail:latest
@@ -155,11 +157,11 @@ services:
       - maillogs:/var/log/mail:ro
       - ./config/promtail-config.yml:/etc/promtail/config.yml:ro
       - promtail_positions:/tmp/positions
-    command: -config.file=/etc/promtail/config.yml
+    command: -config.file=/etc/promtail/config.yml -config.expand-env=true
     networks:
       - mail_network
     environment:
-      - MONITORING_URL=${MONITORING_PROMETHEUS_URL:-http://monitoring.test.local:9090}
+      - LOKI_URL=${MONITORING_LOKI_URL:-http://monitoring.test.local:3100/loki/api/v1/push}
     profiles:
       - monitoring
 

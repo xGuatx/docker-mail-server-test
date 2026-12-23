@@ -1,0 +1,18 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions/positions.yaml
+
+clients:
+  - url: ${LOKI_URL}
+
+scrape_configs:
+  - job_name: mail
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: mail
+          __path__: /var/log/mail/*.log
